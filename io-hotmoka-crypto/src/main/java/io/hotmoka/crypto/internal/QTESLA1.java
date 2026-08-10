@@ -17,32 +17,33 @@ limitations under the License.
 package io.hotmoka.crypto.internal;
 
 
+import java.io.IOException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
-import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
-import java.security.NoSuchProviderException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.SecureRandom;
-import java.security.Security;
 import java.security.SignatureException;
+import java.security.spec.AlgorithmParameterSpec;
 import java.security.spec.InvalidKeySpecException;
-import java.security.spec.PKCS8EncodedKeySpec;
-import java.security.spec.X509EncodedKeySpec;
 import java.util.OptionalInt;
+import java.util.Arrays;
 
-import org.bouncycastle.asn1.ASN1Primitive;
-import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
-import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
+import org.bouncycastle.crypto.AsymmetricCipherKeyPair;
 import org.bouncycastle.crypto.CryptoServicesRegistrar;
-import org.bouncycastle.pqc.crypto.qtesla.QTESLASigner;
 import org.bouncycastle.pqc.crypto.util.PrivateKeyFactory;
+import org.bouncycastle.pqc.crypto.util.PrivateKeyInfoFactory;
 import org.bouncycastle.pqc.crypto.util.PublicKeyFactory;
-import org.bouncycastle.pqc.jcajce.provider.BouncyCastlePQCProvider;
-import org.bouncycastle.pqc.jcajce.spec.QTESLAParameterSpec;
+import org.bouncycastle.pqc.crypto.util.SubjectPublicKeyInfoFactory;
+import org.bouncycastle.pqc.legacy.crypto.qtesla.QTESLAKeyGenerationParameters;
+import org.bouncycastle.pqc.legacy.crypto.qtesla.QTESLAKeyPairGenerator;
+import org.bouncycastle.pqc.legacy.crypto.qtesla.QTESLAPrivateKeyParameters;
+import org.bouncycastle.pqc.legacy.crypto.qtesla.QTESLAPublicKeyParameters;
+import org.bouncycastle.pqc.legacy.crypto.qtesla.QTESLASecurityCategory;
+import org.bouncycastle.pqc.legacy.crypto.qtesla.QTESLASigner;
 
 /**
  * A signature algorithm that signs data with the qTESLA-p-I signature scheme.
@@ -55,50 +56,43 @@ public class QTESLA1 extends AbstractSignatureAlgorithmImpl {
     private final KeyPairGenerator keyPairGenerator;
 
     /**
-     * The key factory.
-     */
-    private final KeyFactory keyFactory;
-
-    /**
      * The actual signing algorithm.
      */
     private final QTESLASigner signer;
 
     public QTESLA1() throws NoSuchAlgorithmException {
-    	try {
-    		ensureProvider();
-    		this.keyPairGenerator = mkKeyPairGenerator(CryptoServicesRegistrar.getSecureRandom());
-    		this.signer = new QTESLASigner();
-    		this.keyFactory = KeyFactory.getInstance("qTESLA", "BCPQC");
-    	}
-    	catch (NoSuchAlgorithmException e) {
-    		throw e;
-    	}
-    	catch (NoSuchProviderException e) {
-    		throw new NoSuchAlgorithmException(e);
-    	}
+		this.keyPairGenerator = mkKeyPairGenerator(CryptoServicesRegistrar.getSecureRandom());
+		this.signer = new QTESLASigner();
     }
-
-    private KeyPairGenerator newKeyPairGenerator(SecureRandom random) throws NoSuchAlgorithmException, NoSuchProviderException {
-    	try {
-    		var keyPairGenerator = KeyPairGenerator.getInstance("qTESLA", "BCPQC");
-    		keyPairGenerator.initialize(new QTESLAParameterSpec(QTESLAParameterSpec.PROVABLY_SECURE_I), random);
-    		return keyPairGenerator;
-    	}
-		catch (InvalidAlgorithmParameterException e) {
-			throw new IllegalStateException(e);
-		}
-	}
 
     @Override
 	protected KeyPairGenerator mkKeyPairGenerator(SecureRandom random) {
-    	try {
-			return newKeyPairGenerator(random);
-		}
-    	catch (NoSuchAlgorithmException | NoSuchProviderException e) {
-    		// impossible, since this object has been already constructed successfully
-    		throw new RuntimeException("unexpected exception", e);
-		}
+		return new KeyPairGenerator("QTESLA") {
+			private SecureRandom currentRandom = random;
+
+			@Override
+			public KeyPair generateKeyPair() {
+				var generator = new QTESLAKeyPairGenerator();
+				generator.init(new QTESLAKeyGenerationParameters(QTESLASecurityCategory.PROVABLY_SECURE_I, currentRandom));
+				AsymmetricCipherKeyPair pair = generator.generateKeyPair();
+				return new KeyPair(
+					new QTeslaPublicKey((QTESLAPublicKeyParameters) pair.getPublic()),
+					new QTeslaPrivateKey((QTESLAPrivateKeyParameters) pair.getPrivate()));
+			}
+
+			@Override
+			public void initialize(int keysize, SecureRandom random) {
+				this.currentRandom = random;
+			}
+
+			@Override
+			public void initialize(AlgorithmParameterSpec params, SecureRandom random) throws InvalidAlgorithmParameterException {
+				if (params != null)
+					throw new InvalidAlgorithmParameterException("qTESLA does not accept custom JCA parameters here");
+
+				this.currentRandom = random;
+			}
+		};
 	}
 
 	@Override
@@ -107,12 +101,14 @@ public class QTESLA1 extends AbstractSignatureAlgorithmImpl {
     }
 
     @Override
-    protected byte[] sign(byte[] bytes, PrivateKey privateKey) throws SignatureException {
+    protected byte[] sign(byte[] bytes, PrivateKey privateKey) throws SignatureException, InvalidKeyException {
         synchronized (signer) {
             try {
-                PrivateKeyInfo privateKeyInfo = PrivateKeyInfo.getInstance(ASN1Primitive.fromByteArray(new PKCS8EncodedKeySpec(encodingOf(privateKey)).getEncoded()));
-                signer.init(true, PrivateKeyFactory.createKey(privateKeyInfo));
+                signer.init(true, ((QTeslaPrivateKey) privateKey).parameters);
                 return signer.generateSignature(bytes);
+            }
+            catch (ClassCastException e) {
+            	throw new InvalidKeyException("not a qTESLA private key", e);
             }
             catch (Exception e) {
                 throw new SignatureException("cannot generate signature", e);
@@ -124,12 +120,11 @@ public class QTESLA1 extends AbstractSignatureAlgorithmImpl {
     protected boolean verify(byte[] bytes, PublicKey publicKey, byte[] signature) throws InvalidKeyException, SignatureException {
         synchronized (signer) {
             try {
-                SubjectPublicKeyInfo subjectPublicKeyInfo = SubjectPublicKeyInfo.getInstance(new X509EncodedKeySpec(encodingOf(publicKey)).getEncoded());
-                signer.init(false, PublicKeyFactory.createKey(subjectPublicKeyInfo));
+                signer.init(false, ((QTeslaPublicKey) publicKey).parameters);
                 return signer.verifySignature(bytes, signature);
             }
-            catch (InvalidKeyException e) {
-            	throw e;
+            catch (ClassCastException e) {
+            	throw new InvalidKeyException("not a qTESLA public key", e);
             }
             catch (Exception e){
                 throw new SignatureException("cannot verify signature", e);
@@ -139,12 +134,22 @@ public class QTESLA1 extends AbstractSignatureAlgorithmImpl {
 
     @Override
     public PublicKey publicKeyFromEncoding(byte[] encoded) throws InvalidKeySpecException {
-        return keyFactory.generatePublic(new X509EncodedKeySpec(encoded));
+    	try {
+    		return new QTeslaPublicKey((QTESLAPublicKeyParameters) PublicKeyFactory.createKey(encoded));
+    	}
+    	catch (IOException | ClassCastException e) {
+    		throw new InvalidKeySpecException(e);
+    	}
     }
 
     @Override
 	public PrivateKey privateKeyFromEncoding(byte[] encoded) throws InvalidKeySpecException {
-		return keyFactory.generatePrivate(new PKCS8EncodedKeySpec(encoded));
+		try {
+			return new QTeslaPrivateKey((QTESLAPrivateKeyParameters) PrivateKeyFactory.createKey(encoded));
+		}
+		catch (IOException | ClassCastException e) {
+			throw new InvalidKeySpecException(e);
+		}
 	}
 
     @Override
@@ -167,8 +172,81 @@ public class QTESLA1 extends AbstractSignatureAlgorithmImpl {
 		return OptionalInt.of(2592);
 	}
 
-	private static void ensureProvider() {
-    	 if (Security.getProvider(BouncyCastlePQCProvider.PROVIDER_NAME) == null)
-             Security.addProvider(new BouncyCastlePQCProvider());
+	private static final class QTeslaPublicKey implements PublicKey {
+		private static final long serialVersionUID = 1L;
+		private final QTESLAPublicKeyParameters parameters;
+
+		private QTeslaPublicKey(QTESLAPublicKeyParameters parameters) {
+			this.parameters = parameters;
+		}
+
+		@Override
+		public String getAlgorithm() {
+			return "QTESLA";
+		}
+
+		@Override
+		public String getFormat() {
+			return "X.509";
+		}
+
+		@Override
+		public byte[] getEncoded() {
+			try {
+				return SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(parameters).getEncoded();
+			}
+			catch (IOException e) {
+				throw new IllegalStateException("cannot encode qTESLA public key", e);
+			}
+		}
+
+		@Override
+		public boolean equals(Object other) {
+			return other instanceof QTeslaPublicKey qpk && Arrays.equals(getEncoded(), qpk.getEncoded());
+		}
+
+		@Override
+		public int hashCode() {
+			return Arrays.hashCode(getEncoded());
+		}
+	}
+
+	private static final class QTeslaPrivateKey implements PrivateKey {
+		private static final long serialVersionUID = 1L;
+		private final QTESLAPrivateKeyParameters parameters;
+
+		private QTeslaPrivateKey(QTESLAPrivateKeyParameters parameters) {
+			this.parameters = parameters;
+		}
+
+		@Override
+		public String getAlgorithm() {
+			return "QTESLA";
+		}
+
+		@Override
+		public String getFormat() {
+			return "PKCS#8";
+		}
+
+		@Override
+		public byte[] getEncoded() {
+			try {
+				return PrivateKeyInfoFactory.createPrivateKeyInfo(parameters).getEncoded();
+			}
+			catch (IOException e) {
+				throw new IllegalStateException("cannot encode qTESLA private key", e);
+			}
+		}
+
+		@Override
+		public boolean equals(Object other) {
+			return other instanceof QTeslaPrivateKey qsk && Arrays.equals(getEncoded(), qsk.getEncoded());
+		}
+
+		@Override
+		public int hashCode() {
+			return Arrays.hashCode(getEncoded());
+		}
 	}
 }

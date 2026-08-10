@@ -22,6 +22,7 @@ import io.hotmoka.crypto.api.HashingAlgorithm;
 import io.hotmoka.crypto.internal.AbstractHashingAlgorithmImpl;
 import io.hotmoka.crypto.internal.Identity;
 import io.hotmoka.crypto.internal.SHA256;
+import io.hotmoka.crypto.internal.SHA3_512;
 import io.hotmoka.crypto.internal.SHABAL256;
 
 /**
@@ -39,6 +40,15 @@ public final class HashingAlgorithms {
 	 */
 	public static HashingAlgorithm sha256() throws NoSuchAlgorithmException {
 		return new SHA256();
+	}
+
+	/**
+	 * Yields the SHA3-512 hashing algorithm.
+	 *
+	 * @return the algorithm
+	 */
+	public static HashingAlgorithm sha3_512() {
+		return new SHA3_512();
 	}
 
 	/**

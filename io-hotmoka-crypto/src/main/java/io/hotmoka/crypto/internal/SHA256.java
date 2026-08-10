@@ -17,7 +17,8 @@ limitations under the License.
 package io.hotmoka.crypto.internal;
 
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+
+import org.bouncycastle.jcajce.provider.digest.SHA256.Digest;
 
 import io.hotmoka.crypto.AbstractHashingAlgorithm;
 
@@ -28,8 +29,8 @@ public class SHA256 extends AbstractHashingAlgorithm {
 
 	private final MessageDigest digest;
 
-	public SHA256() throws NoSuchAlgorithmException {
-		this.digest = MessageDigest.getInstance("SHA-256");
+	public SHA256() {
+		this.digest = new Digest();
 	}
 
 	@Override
@@ -56,13 +57,7 @@ public class SHA256 extends AbstractHashingAlgorithm {
 
 	@Override
 	public SHA256 clone() {
-		try {
-			return new SHA256();
-		}
-		catch (NoSuchAlgorithmException e) {
-			// impossible, since this was already created successfully, unless the provider has been removed
-			throw new RuntimeException("Cannot clone SHA256 since the provider is not available");
-		}
+		return new SHA256();
 	}
 
     @Override
