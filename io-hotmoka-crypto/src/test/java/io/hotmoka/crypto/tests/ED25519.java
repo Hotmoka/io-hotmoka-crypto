@@ -36,21 +36,20 @@ import io.hotmoka.crypto.api.Verifier;
 import io.hotmoka.testing.AbstractLoggedTests;
 
 public class ED25519 extends AbstractLoggedTests {
-    private final String data = "HELLO ED25519";
+    private final static String DATA = "HELLO ED25519";
 
     @Test
     @DisplayName("sign data with the ed25519 signature")
     void sign() throws NoSuchAlgorithmException, InvalidKeyException, SignatureException {
     	var ed25519 = SignatureAlgorithms.ed25519();
-    	String data = this.data;
         KeyPair keyPair = ed25519.getKeyPair();
         Signer<String> signer = ed25519.getSigner(keyPair.getPrivate(), String::getBytes);
         Verifier<String> verifier = ed25519.getVerifier(keyPair.getPublic(), String::getBytes);
-        byte[] signed = signer.sign(data);
+        byte[] signed = signer.sign(DATA);
 
         assertEquals(ed25519.length().getAsInt(), signed.length);
-        assertTrue(verifier.verify(data, signed), "data is not verified correctly");
-        assertFalse(verifier.verify(data + "corrupted", signed), "corrupted data is verified");
+        assertTrue(verifier.verify(DATA, signed), "data is not verified correctly");
+        assertFalse(verifier.verify(DATA + "corrupted", signed), "corrupted data is verified");
     }
 
     @Test
@@ -65,19 +64,19 @@ public class ED25519 extends AbstractLoggedTests {
         Signer<String> signer = ed25519.getSigner(keyPair.getPrivate(), String::getBytes);
         Verifier<String> verifier = ed25519.getVerifier(keyPair.getPublic(), String::getBytes);
         // sign the data
-        byte[] signed = signer.sign(data);
+        byte[] signed = signer.sign(DATA);
 
         // check that the signed data is correctly verified and that corrupted data is not verified
-        assertTrue(verifier.verify(data, signed), "data is not verified correctly");
-        assertFalse(verifier.verify(data + "corrupted", signed), "corrupted data is verified");
+        assertTrue(verifier.verify(DATA, signed), "data is not verified correctly");
+        assertFalse(verifier.verify(DATA + "corrupted", signed), "corrupted data is verified");
 
         // transform the public key into an array of bytes and back into a public key: they should be equal
         PublicKey publicKey = ed25519.publicKeyFromEncoding(ed25519.encodingOf(keyPair.getPublic()));
         // create a verifier with the new public key
         verifier = ed25519.getVerifier(publicKey, String::getBytes);
         // if they are equal, the new public key should behave as the original public key
-        assertTrue(verifier.verify(data, signed), "data is not verified correctly with the encoded key");
-        assertFalse(verifier.verify(data + "corrupted", signed), "corrupted data is verified with the encoded key");
+        assertTrue(verifier.verify(DATA, signed), "data is not verified correctly with the encoded key");
+        assertFalse(verifier.verify(DATA + "corrupted", signed), "corrupted data is verified with the encoded key");
 
         // explicitly check that the two public keys are equal
         assertTrue(keyPair.getPublic().equals(publicKey), "the public keys do not match");

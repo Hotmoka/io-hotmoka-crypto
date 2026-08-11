@@ -20,8 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
-import java.security.SignatureException;
-import java.security.spec.InvalidKeySpecException;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,7 +31,7 @@ public class SignaturesKeyLength extends AbstractLoggedTests {
 
     @Test
     @DisplayName("verifies the length of the keys of the ED25519 signature algorithm")
-    void testED25519KeysLength() throws NoSuchAlgorithmException, InvalidKeyException, SignatureException, InvalidKeySpecException {
+    void testED25519KeysLength() throws NoSuchAlgorithmException, InvalidKeyException {
     	// create the signature algorithm
     	var ed25519 = SignatureAlgorithms.ed25519();
     	// create a key pair (public, private) with that signature algorithm
@@ -44,29 +42,14 @@ public class SignaturesKeyLength extends AbstractLoggedTests {
     	assertEquals(ed25519.privateKeyLength().getAsInt(), ed25519.encodingOf(keyPair.getPrivate()).length);
     }
 
-    @Test
-    @DisplayName("verifies the length of the keys of the QTESLA1 signature algorithm")
-    void testQTESLA1KeysLength() throws NoSuchAlgorithmException, InvalidKeyException, SignatureException, InvalidKeySpecException {
-    	// create the signature algorithm
-    	var qtesla1 = SignatureAlgorithms.qtesla1();
-    	// create a key pair (public, private) with that signature algorithm
-    	var keyPair = qtesla1.getKeyPair();
+	@Test
+	@DisplayName("verifies the length of the keys of the ML-DSA-44 signature algorithm")
+	void testMLDSA44KeysLength() throws NoSuchAlgorithmException, InvalidKeyException {
+		var mldsa44 = SignatureAlgorithms.mldsa44();
+		var keyPair = mldsa44.getKeyPair();
 
-    	// checks that the keys have the expected length
-    	assertEquals(qtesla1.publicKeyLength().getAsInt(), qtesla1.encodingOf(keyPair.getPublic()).length);
-    	assertEquals(qtesla1.privateKeyLength().getAsInt(), qtesla1.encodingOf(keyPair.getPrivate()).length);
-    }
+		assertEquals(mldsa44.publicKeyLength().getAsInt(), mldsa44.encodingOf(keyPair.getPublic()).length);
+		assertEquals(mldsa44.privateKeyLength().getAsInt(), mldsa44.encodingOf(keyPair.getPrivate()).length);
+	}
 
-    @Test
-    @DisplayName("verifies the length of the keys of the QTESLA3 signature algorithm")
-    void testQTESLA3KeysLength() throws NoSuchAlgorithmException, InvalidKeyException, SignatureException, InvalidKeySpecException {
-    	// create the signature algorithm
-    	var qtesla3 = SignatureAlgorithms.qtesla3();
-    	// create a key pair (public, private) with that signature algorithm
-    	var keyPair = qtesla3.getKeyPair();
-
-    	// checks that the keys have the expected length
-    	assertEquals(qtesla3.publicKeyLength().getAsInt(), qtesla3.encodingOf(keyPair.getPublic()).length);
-    	assertEquals(qtesla3.privateKeyLength().getAsInt(), qtesla3.encodingOf(keyPair.getPrivate()).length);
-    }
 }

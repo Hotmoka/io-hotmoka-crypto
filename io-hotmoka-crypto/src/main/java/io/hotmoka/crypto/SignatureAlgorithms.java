@@ -23,8 +23,7 @@ import io.hotmoka.crypto.internal.AbstractSignatureAlgorithmImpl;
 import io.hotmoka.crypto.internal.ED25519;
 import io.hotmoka.crypto.internal.ED25519DET;
 import io.hotmoka.crypto.internal.EMPTY;
-import io.hotmoka.crypto.internal.QTESLA1;
-import io.hotmoka.crypto.internal.QTESLA3;
+import io.hotmoka.crypto.internal.MLDSA44;
 import io.hotmoka.crypto.internal.SHA256DSA;
 
 /**
@@ -69,23 +68,13 @@ public final class SignatureAlgorithms {
 	}
 
 	/**
-	 * Yields the qTESLA-p-I signature algorithm.
+	 * Yields the ML-DSA-44 post-quantum signature algorithm standardized by FIPS 204.
 	 *
 	 * @return the algorithm
-	 * @throws NoSuchAlgorithmException if the installation does not include the qTESLA-p-I algorithm
+	 * @throws NoSuchAlgorithmException if the installation does not include the ML-DSA-44 algorithm
 	 */
-	public static SignatureAlgorithm qtesla1() throws NoSuchAlgorithmException {
-		return new QTESLA1();
-	}
-
-	/**
-	 * Yields the qTESLA-p-III signature algorithm.
-	 *
-	 * @return the algorithm
-	 * @throws NoSuchAlgorithmException if the installation does not include the qTESLA-p-III algorithm
-	 */
-	public static SignatureAlgorithm qtesla3() throws NoSuchAlgorithmException {
-		return new QTESLA3();
+	public static SignatureAlgorithm mldsa44() throws NoSuchAlgorithmException {
+		return new MLDSA44();
 	}
 
 	/**
