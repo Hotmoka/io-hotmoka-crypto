@@ -17,6 +17,9 @@ limitations under the License.
 package io.hotmoka.crypto;
 
 import java.security.NoSuchAlgorithmException;
+import java.util.OptionalInt;
+
+import org.bouncycastle.jcajce.spec.SLHDSAParameterSpec;
 
 import io.hotmoka.crypto.api.SignatureAlgorithm;
 import io.hotmoka.crypto.internal.AbstractSignatureAlgorithmImpl;
@@ -25,6 +28,7 @@ import io.hotmoka.crypto.internal.ED25519DET;
 import io.hotmoka.crypto.internal.EMPTY;
 import io.hotmoka.crypto.internal.MLDSA44;
 import io.hotmoka.crypto.internal.SHA256DSA;
+import io.hotmoka.crypto.internal.SLHDSA;
 
 /**
  * Provider of algorithms that sign values and verify signatures back.
@@ -75,6 +79,18 @@ public final class SignatureAlgorithms {
 	 */
 	public static SignatureAlgorithm mldsa44() throws NoSuchAlgorithmException {
 		return new MLDSA44();
+	}
+
+	/**
+	 * Yields SLH-DSA-SHA2-128s, a fast, small-security-level SLH-DSA parameter set
+	 * standardized by FIPS 205.
+	 *
+	 * @return the algorithm
+	 * @throws NoSuchAlgorithmException if the installation does not include SLH-DSA
+	 */
+	public static SignatureAlgorithm slhdsa() throws NoSuchAlgorithmException {
+		return new SLHDSA("slhdsa", SLHDSAParameterSpec.slh_dsa_sha2_128s,
+			OptionalInt.of(84), OptionalInt.of(50), OptionalInt.of(7856));
 	}
 
 	/**

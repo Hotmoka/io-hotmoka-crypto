@@ -58,7 +58,7 @@ public class CreateImpl extends AbstractCommandWithJsonOutput {
 	@Option(names = "--password", description = "the password that will be needed later to use the key pair", interactive = true, defaultValue = "")
     private char[] password;
 
-	@Option(names = "--signature", description = "the signature algorithm for the key pair (ed25519, mldsa44, sha256dsa)",
+	@Option(names = "--signature", description = "the signature algorithm for the key pair (ed25519, mldsa44, sha256dsa, slhdsa)",
 			converter = SignatureOptionConverter.class, defaultValue = "ed25519")
 	private SignatureAlgorithm signature;
 

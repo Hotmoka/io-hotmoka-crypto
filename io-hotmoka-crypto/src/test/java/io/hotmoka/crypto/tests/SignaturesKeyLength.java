@@ -52,4 +52,13 @@ public class SignaturesKeyLength extends AbstractLoggedTests {
 		assertEquals(mldsa44.privateKeyLength().getAsInt(), mldsa44.encodingOf(keyPair.getPrivate()).length);
 	}
 
+	@Test
+	@DisplayName("verifies the length of the keys of the SLH-DSA signature algorithm")
+	void testSLHDSAKeysLength() throws NoSuchAlgorithmException, InvalidKeyException {
+		var slhdsa = SignatureAlgorithms.slhdsa();
+		var keyPair = slhdsa.getKeyPair();
+
+		assertEquals(slhdsa.publicKeyLength().getAsInt(), slhdsa.encodingOf(keyPair.getPublic()).length);
+		assertEquals(slhdsa.privateKeyLength().getAsInt(), slhdsa.encodingOf(keyPair.getPrivate()).length);
+	}
 }
