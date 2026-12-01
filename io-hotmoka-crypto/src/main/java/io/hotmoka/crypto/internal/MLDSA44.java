@@ -48,17 +48,17 @@ public class MLDSA44 extends AbstractSignatureAlgorithmImpl {
 	/**
 	 * The length of an X.509-encoded ML-DSA-44 public key.
 	 */
-	private static final int PUBLIC_KEY_LENGTH = 1334;
+	private static final OptionalInt PUBLIC_KEY_LENGTH = OptionalInt.of(1334);
 
 	/**
 	 * The length of a PKCS#8-encoded ML-DSA-44 private key.
 	 */
-	private static final int PRIVATE_KEY_LENGTH = 2626;
+	private static final OptionalInt PRIVATE_KEY_LENGTH = OptionalInt.of(2626);
 
 	/**
 	 * The length of an ML-DSA-44 signature.
 	 */
-	private static final int SIGNATURE_LENGTH = 2420;
+	private static final OptionalInt SIGNATURE_LENGTH = OptionalInt.of(2420);
 
 	private final Signature signature;
 	private final KeyPairGenerator keyPairGenerator;
@@ -84,7 +84,7 @@ public class MLDSA44 extends AbstractSignatureAlgorithmImpl {
 			return keyPairGenerator;
 		}
 		catch (InvalidAlgorithmParameterException e) {
-			throw new IllegalStateException(e);
+			throw new IllegalStateException("Unexpected exception", e);
 		}
 	}
 
@@ -94,8 +94,8 @@ public class MLDSA44 extends AbstractSignatureAlgorithmImpl {
 			return newKeyPairGenerator(random);
 		}
 		catch (NoSuchAlgorithmException | NoSuchProviderException e) {
-			// Impossible, since this object has already been constructed successfully.
-			throw new IllegalStateException("unexpected exception", e);
+			// impossible, since this object has already been constructed successfully
+			throw new IllegalStateException("Unexpected exception", e);
 		}
 	}
 
@@ -139,17 +139,17 @@ public class MLDSA44 extends AbstractSignatureAlgorithmImpl {
 
 	@Override
 	public OptionalInt publicKeyLength() {
-		return OptionalInt.of(PUBLIC_KEY_LENGTH);
+		return PUBLIC_KEY_LENGTH;
 	}
 
 	@Override
 	public OptionalInt privateKeyLength() {
-		return OptionalInt.of(PRIVATE_KEY_LENGTH);
+		return PRIVATE_KEY_LENGTH;
 	}
 
 	@Override
 	public OptionalInt length() {
-		return OptionalInt.of(SIGNATURE_LENGTH);
+		return SIGNATURE_LENGTH;
 	}
 
 	private static void ensureProvider() {
