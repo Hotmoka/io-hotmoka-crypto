@@ -38,6 +38,11 @@ public final class SignatureAlgorithms {
 	private SignatureAlgorithms() {}
 
 	/**
+	 * The comma-separated names of the available signature algorithms.
+	 */
+	public final static String NAMES = "ed25519, mldsa44, sha256dsa, slhdsa";
+
+	/**
 	 * Yields a signature algorithm that uses the SHA256 hashing algorithm and then the DSA algorithm.
 	 * 
 	 * @return the algorithm

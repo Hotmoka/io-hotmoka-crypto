@@ -54,7 +54,7 @@ public class ShowImpl extends AbstractCommandWithJsonOutput {
 	@Option(names = "--password", description = "the password of the key pair", interactive = true, defaultValue = "")
     private char[] password;
 
-	@Option(names = "--signature", description = "the signature algorithm for the key pair (ed25519, mldsa44, sha256dsa, slhdsa)",
+	@Option(names = "--signature", description = "the signature algorithm for the key pair (" + SignatureAlgorithms.NAMES + ")",
 			converter = SignatureOptionConverter.class, defaultValue = "ed25519")
 	private SignatureAlgorithm signature;
 

@@ -32,6 +32,7 @@ import io.hotmoka.crypto.BIP39Dictionaries;
 import io.hotmoka.crypto.BIP39Mnemonics;
 import io.hotmoka.crypto.Base58;
 import io.hotmoka.crypto.Entropies;
+import io.hotmoka.crypto.SignatureAlgorithms;
 import io.hotmoka.crypto.api.SignatureAlgorithm;
 import io.hotmoka.crypto.cli.api.keys.KeysImportOutput;
 import io.hotmoka.crypto.cli.converters.SignatureOptionConverter;
@@ -56,7 +57,7 @@ public class ImportImpl extends AbstractCommandWithJsonOutput {
 	@Option(names = "--password", description = "the password of the key pair; this is only used if --name is not specified", interactive = true, defaultValue = "")
     private char[] password;
 
-	@Option(names = "--signature", description = "the signature algorithm for the key pair (ed25519, mldsa44, sha256dsa, slhdsa); this is only used if --name is not specified",
+	@Option(names = "--signature", description = "the signature algorithm for the key pair (" + SignatureAlgorithms.NAMES + "); this is only used if --name is not specified",
 			converter = SignatureOptionConverter.class, defaultValue = "ed25519")
 	private SignatureAlgorithm signature;
 

@@ -33,6 +33,11 @@ public final class HashingAlgorithms {
 	private HashingAlgorithms() {}
 
 	/**
+	 * The comma-separated names of the available hashing algorithms.
+	 */
+	public final static String NAMES = "sha256, sha3_512, shabal256, identity1, identity32";
+
+	/**
 	 * Yields the SHA256 hashing algorithm.
 	 * 
 	 * @return the algorithm
